@@ -4,6 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<!--
+  Locked down so this page can only talk to the endpoints it genuinely needs:
+    script-src  gstatic      — the Firebase SDK modules
+    connect-src identitytoolkit + securetoken — Google's own auth/token endpoints
+    frame-src   settleup.app — Firebase's auth relay iframe
+  Everything else is denied, so the sign-in token cannot be sent anywhere else.
+-->
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'none';
+  script-src 'self' https://www.gstatic.com;
+  style-src 'self';
+  img-src 'self';
+  connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com;
+  frame-src https://settleup.app;
+  base-uri 'none';
+  form-action 'none';
+">
 <title>Settle Up sign-in helper — Home Assistant integration</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -38,7 +55,9 @@ own login and gives you a token to paste into Home Assistant instead.</p>
   <li>This is a static page. There is no server behind it and nothing is stored.</li>
   <li>Sign-in happens on <strong>settleup.app</strong>, using Settle Up's own login. You will see
       Google's or Apple's normal consent screen.</li>
-  <li>The token is created in your browser and stays there. It is never sent anywhere by this page.</li>
+  <li>The token is created in your browser and stays there. It is never sent anywhere by this page —
+      a Content Security Policy blocks this page from contacting anything except Google's own
+      sign-in endpoints.</li>
   <li>Your API key travels in the address bar's <code>#fragment</code>, which browsers never send to
       web servers.</li>
   <li>The source is in the integration's repository, so you can read exactly what it does.</li>
