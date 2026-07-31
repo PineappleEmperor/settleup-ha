@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import timedelta
 import logging
 from typing import Any, cast
 
@@ -11,7 +12,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN
+from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, OPT_SCAN_INTERVAL
 from .coordinator import SettleUpConfigEntry, SettleUpCoordinator
 from .services import async_setup_services
 
@@ -47,8 +48,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: SettleUpConfigEntry) -> 
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: SettleUpConfigEntry) -> None:
-    """Reload the integration when config options change."""
-    _LOGGER.debug("Options changed, reloading SettleUp")
+    """Reload the integration when the polling interval changes.
+
+    The coordinator caches known groups into entry options on any refresh that sees a
+    change, which fires this listener too. Reloading on that would tear down and rebuild
+    every entity whenever a group or member is renamed, so only an interval change counts.
+    """
+    configured = timedelta(
+        minutes=entry.options.get(OPT_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL // 60)
+    )
+    if configured == entry.runtime_data.update_interval:
+        return
+
+    _LOGGER.debug("Scan interval changed, reloading SettleUp")
     await hass.config_entries.async_reload(entry.entry_id)
 
 
