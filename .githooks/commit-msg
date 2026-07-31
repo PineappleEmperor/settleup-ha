@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Enforce terse commits: subject <=72 chars, no narrative body, no AI-attribution trailers.
+# Body lines allowed only as trailers (Key: value), Closes/Refs/Fixes #N, or any body when a
+# BREAKING CHANGE footer is present. Enable once per clone: git config core.hooksPath .githooks
+msg_file="$1"
+subject="$(grep -v '^#' "$msg_file" | sed -n '1p')"
+
+if [ "${#subject}" -gt 72 ]; then
+  echo "commit-msg: subject is ${#subject} chars (>72). Keep it terse." >&2
+  exit 1
+fi
+case "$subject" in "Merge "*|"Revert "*|"fixup! "*|"squash! "*) exit 0 ;; esac
+
+# Reject harness-injected AI-attribution trailers (this project bans them). A real human
+# Co-Authored-By is still fine.
+if grep -v '^#' "$msg_file" | grep -Eqi '^Co-authored-by:[[:space:]]*Claude|^Claude-Session:|Generated with .*(Claude|Anthropic)'; then
+  echo "commit-msg: AI-attribution trailer not allowed (strip Co-Authored-By: Claude / Claude-Session)." >&2
+  exit 1
+fi
+
+if grep -q 'BREAKING CHANGE' "$msg_file"; then
+  exit 0
+fi
+
+bad=""
+while IFS= read -r line; do
+  [ -z "$line" ] && continue
+  case "$line" in \#*) continue ;; esac
+  printf '%s' "$line" | grep -Eq '^[A-Za-z][A-Za-z-]*: ' && continue
+  printf '%s' "$line" | grep -Eq '^(Closes|Refs|Fixes|Resolves) #' && continue
+  bad="$line"
+  break
+done < <(grep -v '^#' "$msg_file" | tail -n +2)
+
+if [ -n "$bad" ]; then
+  echo "commit-msg: narrative body line not allowed:" >&2
+  echo "    $bad" >&2
+  echo "Keep commits subject-only; put detail in the PR / release notes." >&2
+  exit 1
+fi
+exit 0
