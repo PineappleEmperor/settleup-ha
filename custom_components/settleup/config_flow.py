@@ -1,13 +1,19 @@
 """Config flow for the SettleUp integration."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 from typing import Any
 
 import aiohttp
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.const import CONF_PASSWORD
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -41,7 +47,7 @@ class SettleUpConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry: object) -> OptionsFlow:
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         """Return the options flow handler."""
         return SettleUpOptionsFlow()
 
@@ -52,24 +58,8 @@ class SettleUpConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            api = SettleUpAPI(
-                api_key  = user_input[CONF_API_KEY],
-                email    = user_input[CONF_EMAIL],
-                password = user_input[CONF_PASSWORD],
-                session  = async_get_clientsession(self.hass),
-            )
-            try:
-                await api.login()
-            except RuntimeError as err:
-                _LOGGER.warning("SettleUp login failed: %s", err)
-                errors["base"] = "invalid_auth"
-            except aiohttp.ClientError:
-                errors["base"] = "cannot_connect"
-            except Exception:
-                _LOGGER.exception("Unexpected exception during SettleUp setup")
-                errors["base"] = "unknown"
-
-            if not errors:
+            api, errors = await self._async_validate(user_input)
+            if api is not None:
                 await self.async_set_unique_id(api.user_id)
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
@@ -83,9 +73,10 @@ class SettleUpConfigFlow(ConfigFlow, domain=DOMAIN):
             errors      = errors,
         )
 
-    async def _async_validate(self, user_input: dict[str, Any]) -> dict[str, str]:
-        """Validate credentials, returning a (possibly empty) errors dict."""
-        errors: dict[str, str] = {}
+    async def _async_validate(
+        self, user_input: dict[str, Any]
+    ) -> tuple[SettleUpAPI | None, dict[str, str]]:
+        """Validate credentials, returning the signed-in client and an errors dict."""
         api = SettleUpAPI(
             api_key  = user_input[CONF_API_KEY],
             email    = user_input[CONF_EMAIL],
@@ -96,15 +87,15 @@ class SettleUpConfigFlow(ConfigFlow, domain=DOMAIN):
             await api.login()
         except RuntimeError as err:
             _LOGGER.warning("SettleUp login failed: %s", err)
-            errors["base"] = "invalid_auth"
+            return None, {"base": "invalid_auth"}
         except aiohttp.ClientError:
-            errors["base"] = "cannot_connect"
+            return None, {"base": "cannot_connect"}
         except Exception:
             _LOGGER.exception("Unexpected exception validating SettleUp credentials")
-            errors["base"] = "unknown"
-        return errors
+            return None, {"base": "unknown"}
+        return api, {}
 
-    async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """Begin reauth flow when credentials are rejected."""
         return await self.async_step_reauth_confirm()
 
@@ -116,8 +107,10 @@ class SettleUpConfigFlow(ConfigFlow, domain=DOMAIN):
         reconfigure_entry = self._get_reconfigure_entry()
 
         if user_input is not None:
-            errors = await self._async_validate(user_input)
-            if not errors:
+            api, errors = await self._async_validate(user_input)
+            if api is not None:
+                await self.async_set_unique_id(api.user_id)
+                self._abort_if_unique_id_mismatch(reason="wrong_account")
                 return self.async_update_reload_and_abort(
                     reconfigure_entry, data=user_input
                 )
@@ -137,28 +130,13 @@ class SettleUpConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            api = SettleUpAPI(
-                api_key  = user_input[CONF_API_KEY],
-                email    = user_input[CONF_EMAIL],
-                password = user_input[CONF_PASSWORD],
-                session  = async_get_clientsession(self.hass),
-            )
-            try:
-                await api.login()
-            except RuntimeError as err:
-                _LOGGER.warning("SettleUp reauth failed: %s", err)
-                errors["base"] = "invalid_auth"
-            except aiohttp.ClientError:
-                errors["base"] = "cannot_connect"
-            except Exception:
-                _LOGGER.exception("Unexpected exception during SettleUp reauth")
-                errors["base"] = "unknown"
-
-            if not errors:
-                reauth_entry = self._get_reauth_entry()
-                self.hass.config_entries.async_update_entry(reauth_entry, data=user_input)
-                await self.hass.config_entries.async_reload(reauth_entry.entry_id)
-                return self.async_abort(reason="reauth_successful")
+            api, errors = await self._async_validate(user_input)
+            if api is not None:
+                await self.async_set_unique_id(api.user_id)
+                self._abort_if_unique_id_mismatch(reason="wrong_account")
+                return self.async_update_reload_and_abort(
+                    self._get_reauth_entry(), data=user_input
+                )
 
         return self.async_show_form(
             step_id     = "reauth_confirm",

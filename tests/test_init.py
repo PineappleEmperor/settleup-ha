@@ -1,6 +1,7 @@
 """Tests for SettleUp setup and unload of a config entry."""
 from __future__ import annotations
 
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -9,7 +10,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.settleup import async_remove_config_entry_device
 from custom_components.settleup.api import SettleUpGroup, SettleUpMember
-from custom_components.settleup.const import DOMAIN
+from custom_components.settleup.const import DOMAIN, OPT_SCAN_INTERVAL
+from custom_components.settleup.coordinator import OPT_KNOWN_GROUPS
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
@@ -103,6 +105,48 @@ async def test_setup_retries_when_first_refresh_fails(
         await hass.async_block_till_done()
 
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_known_groups_cache_write_does_not_reload(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, mock_api: MagicMock
+) -> None:
+    """The coordinator's known-groups cache write must not tear down every entity."""
+    await _setup(hass, mock_config_entry, mock_api)
+    coordinator = mock_config_entry.runtime_data
+
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        options={
+            **mock_config_entry.options,
+            OPT_KNOWN_GROUPS: {"group_test": {"name": "Renamed Group"}},
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert mock_config_entry.runtime_data is coordinator
+
+
+async def test_scan_interval_change_reloads(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, mock_api: MagicMock
+) -> None:
+    """Changing the polling interval still reloads the entry."""
+    await _setup(hass, mock_config_entry, mock_api)
+    coordinator = mock_config_entry.runtime_data
+
+    with (
+        patch(_PATCH_API, return_value=mock_api),
+        patch(_PATCH_FROM_API, AsyncMock(return_value=build_group())),
+    ):
+        hass.config_entries.async_update_entry(
+            mock_config_entry,
+            options={**mock_config_entry.options, OPT_SCAN_INTERVAL: 15},
+        )
+        await hass.async_block_till_done()
+
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert mock_config_entry.runtime_data is not coordinator
+    assert mock_config_entry.runtime_data.update_interval == timedelta(minutes=15)
 
 
 async def test_unload_entry(

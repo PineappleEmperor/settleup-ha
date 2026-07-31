@@ -10,6 +10,7 @@ from custom_components.settleup.const import DOMAIN
 from custom_components.settleup.services import (
     SERVICE_ADD_TRANSACTION,
     SERVICE_SETTLE_DEBT,
+    _get_coordinator,
     _group_currency,
     _group_id_from_device,
     _member_id_from_entity,
@@ -17,6 +18,7 @@ from custom_components.settleup.services import (
     _resolve_float_list,
     async_setup_services,
 )
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
@@ -76,6 +78,7 @@ async def setup(hass: HomeAssistant, mock_config_entry):
 
     mock_config_entry.add_to_hass(hass)
     mock_config_entry.runtime_data = coord
+    mock_config_entry.mock_state(hass, ConfigEntryState.LOADED)
     async_setup_services(hass)
 
     device = dr.async_get(hass).async_get_or_create(
@@ -102,6 +105,27 @@ async def setup(hass: HomeAssistant, mock_config_entry):
         "alice_entity_id": alice.entity_id,
         "bob_entity_id"  : bob.entity_id,
     }
+
+
+# ---------------------------------------------------------------------------
+# _get_coordinator
+# ---------------------------------------------------------------------------
+
+async def test_get_coordinator_returns_loaded_entry(hass: HomeAssistant, setup):
+    """A loaded entry yields its coordinator."""
+    assert _get_coordinator(hass) is setup["coordinator"]
+
+
+async def test_get_coordinator_raises_when_entry_not_loaded(
+    hass: HomeAssistant, mock_config_entry
+):
+    """An entry still retrying setup raises the translated error, not AttributeError."""
+    mock_config_entry.add_to_hass(hass)
+    mock_config_entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+
+    with pytest.raises(HomeAssistantError) as err:
+        _get_coordinator(hass)
+    assert err.value.translation_key == "no_integration_loaded"
 
 
 # ---------------------------------------------------------------------------

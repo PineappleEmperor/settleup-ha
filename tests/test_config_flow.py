@@ -197,6 +197,57 @@ async def test_reconfigure_invalid_auth_shows_error(hass: HomeAssistant) -> None
     assert result["errors"] == {"base": "invalid_auth"}
 
 
+async def test_reauth_different_account_aborts(hass: HomeAssistant) -> None:
+    """Reauthenticating with another Settle Up account must not repoint the entry."""
+    with patch(_PATCH_API, return_value=_mock_api()):
+        r1 = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        await hass.config_entries.flow.async_configure(r1["flow_id"], user_input=VALID_INPUT)
+        await hass.async_block_till_done()
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+
+    with patch(_PATCH_API, return_value=_mock_api(user_id="other_user_id")):
+        r2 = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_REAUTH, "entry_id": entry.entry_id}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            r2["flow_id"], user_input={**VALID_INPUT, CONF_EMAIL: "other@example.com"}
+        )
+
+    assert result["type"]   == FlowResultType.ABORT
+    assert result["reason"] == "wrong_account"
+    assert entry.unique_id      == "fake_user_id"
+    assert entry.data[CONF_EMAIL] == FAKE_EMAIL
+
+
+async def test_reconfigure_different_account_aborts(hass: HomeAssistant) -> None:
+    """Reconfiguring onto another account must not silently repoint the entry."""
+    with patch(_PATCH_API, return_value=_mock_api()):
+        r1 = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        await hass.config_entries.flow.async_configure(r1["flow_id"], user_input=VALID_INPUT)
+        await hass.async_block_till_done()
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+
+    with patch(_PATCH_API, return_value=_mock_api(user_id="other_user_id")):
+        r2 = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id},
+        )
+        result = await hass.config_entries.flow.async_configure(
+            r2["flow_id"], user_input={**VALID_INPUT, CONF_EMAIL: "other@example.com"}
+        )
+
+    assert result["type"]   == FlowResultType.ABORT
+    assert result["reason"] == "wrong_account"
+    assert entry.unique_id      == "fake_user_id"
+    assert entry.data[CONF_EMAIL] == FAKE_EMAIL
+
+
 async def test_already_configured_aborts(hass: HomeAssistant) -> None:
     """single_config_entry: true means a second init is aborted immediately by HA."""
     with patch(_PATCH_API, return_value=_mock_api()):

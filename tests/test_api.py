@@ -2,11 +2,9 @@
 from __future__ import annotations
 
 import time
-
-import aiohttp
-import pytest
-
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 from custom_components.settleup.api import (
     SettleUpAPI,

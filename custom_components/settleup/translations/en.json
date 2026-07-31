@@ -4,7 +4,8 @@
       "already_configured": "This Settle Up account is already configured.",
       "already_in_progress": "A setup is already in progress for this account.",
       "reauth_successful": "Settle Up credentials updated successfully.",
-      "reconfigure_successful": "Settle Up configuration updated successfully."
+      "reconfigure_successful": "Settle Up configuration updated successfully.",
+      "wrong_account": "The credentials belong to a different Settle Up account. Sign in with the account this entry was set up with."
     },
     "error": {
       "cannot_connect": "Failed to connect to Settle Up. Check your internet connection.",

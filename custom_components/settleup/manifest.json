@@ -1,7 +1,9 @@
 {
   "domain": "settleup",
   "name": "Settle Up",
-  "codeowners": ["@PineappleEmperor"],
+  "codeowners": [
+    "@PineappleEmperor"
+  ],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/PineappleEmperor/settleup-ha/blob/main/README.md",
@@ -11,5 +13,5 @@
   "quality_scale": "platinum",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.2.2"
+  "version": "1.2.3"
 }
