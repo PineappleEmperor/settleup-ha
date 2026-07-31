@@ -7,6 +7,7 @@ from typing import Any, cast
 
 import voluptuous as vol
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
@@ -57,8 +58,12 @@ SETTLE_DEBT_SCHEMA = vol.Schema(
 # ---------------------------------------------------------------------------
 
 def _get_coordinator(hass: HomeAssistant) -> SettleUpCoordinator:
+    """Return the coordinator of the loaded config entry."""
     for entry in hass.config_entries.async_entries(DOMAIN):
-        return entry.runtime_data
+        # runtime_data only exists once setup succeeded; an entry still retrying
+        # would raise AttributeError instead of a translated, actionable error.
+        if entry.state is ConfigEntryState.LOADED:
+            return entry.runtime_data
     raise HomeAssistantError(
         translation_domain=DOMAIN, translation_key="no_integration_loaded"
     )
