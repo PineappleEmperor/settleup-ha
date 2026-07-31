@@ -23,6 +23,7 @@
     background: var(--bg); color: var(--fg);
   }
   main { max-width: 40rem; margin: 0 auto; }
+  .logo { display: block; margin: 0 0 1.25rem; }
   h1 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 .25rem; }
   .sub { color: var(--muted); margin: 0 0 2rem; }
   h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; }
