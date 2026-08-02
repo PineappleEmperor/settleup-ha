@@ -4,73 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<!--
+  Locked down so this page can only talk to the endpoints it genuinely needs:
+    script-src  gstatic      — the Firebase SDK modules
+    connect-src identitytoolkit + securetoken — Google's own auth/token endpoints
+    frame-src   settleup.app — Firebase's auth relay iframe
+  Everything else is denied, so the sign-in token cannot be sent anywhere else.
+-->
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'none';
+  script-src 'self' https://www.gstatic.com;
+  style-src 'self';
+  img-src 'self';
+  connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com;
+  frame-src https://settleup.app;
+  base-uri 'none';
+  form-action 'none';
+">
 <title>Settle Up sign-in helper — Home Assistant integration</title>
-<style>
-  :root {
-    --bg: #ffffff;
-    --fg: #1c1c1e;
-    --muted: #636366;
-    --line: #d8d8dc;
-    --accent: #e8663c;
-    --panel: #f5f5f7;
-    --ok-bg: #e8f5ec;
-    --ok-line: #34a853;
-    --err-bg: #fdecea;
-    --err-line: #d93025;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #1c1c1e; --fg: #f2f2f7; --muted: #98989f; --line: #3a3a3c;
-      --panel: #2c2c2e; --ok-bg: #14311f; --err-bg: #3a1d1a;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; padding: 2rem 1rem 4rem;
-    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg); color: var(--fg);
-  }
-  main { max-width: 40rem; margin: 0 auto; }
-  h1 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 .25rem; }
-  .sub { color: var(--muted); margin: 0 0 2rem; }
-  h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem; }
-  label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .4rem; }
-  input[type=text] {
-    width: 100%; padding: .7rem .8rem; font: inherit; font-size: .95rem;
-    border: 1px solid var(--line); border-radius: 8px;
-    background: var(--bg); color: var(--fg);
-  }
-  .hint { color: var(--muted); font-size: .85rem; margin: .5rem 0 0; }
-  .buttons { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
-  button {
-    font: inherit; font-weight: 600; padding: .7rem 1.25rem; min-height: 44px;
-    border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
-    background: var(--bg); color: var(--fg);
-  }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-  #result { margin-top: 1.5rem; display: none; }
-  #result.shown { display: block; }
-  .box { border-radius: 10px; padding: 1.25rem; border: 1px solid var(--line); }
-  .box.ok { background: var(--ok-bg); border-color: var(--ok-line); }
-  .box.err { background: var(--err-bg); border-color: var(--err-line); }
-  code, .token {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem;
-  }
-  .token {
-    display: block; width: 100%; margin-top: .75rem; padding: .75rem;
-    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
-    word-break: break-all; max-height: 9rem; overflow-y: auto;
-  }
-  ol, ul { padding-left: 1.25rem; }
-  li { margin: .4rem 0; }
-  footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
-  a { color: var(--accent); }
-</style>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
+
+<img src="icon.svg" alt="" class="logo" width="72" height="72">
 
 <h1>Settle Up sign-in helper</h1>
 <p class="sub">For the unofficial Home Assistant integration</p>
@@ -100,7 +58,9 @@ own login and gives you a token to paste into Home Assistant instead.</p>
   <li>This is a static page. There is no server behind it and nothing is stored.</li>
   <li>Sign-in happens on <strong>settleup.app</strong>, using Settle Up's own login. You will see
       Google's or Apple's normal consent screen.</li>
-  <li>The token is created in your browser and stays there. It is never sent anywhere by this page.</li>
+  <li>The token is created in your browser and stays there. It is never sent anywhere by this page —
+      a Content Security Policy blocks this page from contacting anything except Google's own
+      sign-in endpoints.</li>
   <li>Your API key travels in the address bar's <code>#fragment</code>, which browsers never send to
       web servers.</li>
   <li>The source is in the integration's repository, so you can read exactly what it does.</li>
@@ -116,82 +76,6 @@ Assistant and don't share it. Signing out of Settle Up everywhere revokes it.</p
 </footer>
 
 </main>
-
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {
-  getAuth, signInWithPopup, GoogleAuthProvider, OAuthProvider,
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-const keyInput = document.getElementById("key");
-const result   = document.getElementById("result");
-const buttons  = [document.getElementById("google"), document.getElementById("apple")];
-
-// The API key arrives in the fragment so it is never sent to the host serving this page.
-const params = new URLSearchParams(location.hash.slice(1));
-if (params.get("apikey")) keyInput.value = params.get("apikey");
-
-const escape = (s) => String(s).replace(/[&<>"']/g, (c) => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-}[c]));
-
-function showError(title, detail) {
-  result.className = "shown";
-  result.innerHTML = `<div class="box err"><strong>${escape(title)}</strong>
-    <p class="hint">${escape(detail)}</p></div>`;
-}
-
-function showToken(email, token) {
-  result.className = "shown";
-  result.innerHTML = `<div class="box ok">
-    <strong>Signed in as ${escape(email)}</strong>
-    <p class="hint">Copy this token and paste it into Home Assistant.</p>
-    <code class="token" id="tok">${escape(token)}</code>
-    <div class="buttons"><button id="copy" class="primary">Copy token</button></div>
-  </div>`;
-  document.getElementById("copy").onclick = async (e) => {
-    await navigator.clipboard.writeText(token);
-    e.target.textContent = "Copied";
-  };
-}
-
-const MESSAGES = {
-  "auth/unauthorized-domain":
-    "This page's address is not authorised for Settle Up sign-in. Please report this on GitHub.",
-  "auth/operation-not-allowed":
-    "Settle Up has not enabled this sign-in method for web clients.",
-  "auth/popup-blocked":
-    "Your browser blocked the sign-in popup. Allow popups for this page and try again.",
-  "auth/popup-closed-by-user":
-    "The sign-in window was closed before finishing.",
-  "auth/invalid-api-key":
-    "That API key was not accepted. Check it matches the one in Home Assistant.",
-};
-
-async function signIn(providerId) {
-  const apiKey = keyInput.value.trim();
-  if (!apiKey) return showError("Enter your API key first", "The field above is empty.");
-
-  buttons.forEach((b) => (b.disabled = true));
-  try {
-    const auth = getAuth(initializeApp({ apiKey, authDomain: "settleup.app" }));
-    const provider = providerId === "google"
-      ? new GoogleAuthProvider()
-      : new OAuthProvider("apple.com");
-    const cred = await signInWithPopup(auth, provider);
-    showToken(cred.user.email ?? cred.user.uid, cred.user.refreshToken);
-  } catch (err) {
-    showError(
-      "Sign-in failed",
-      MESSAGES[err.code] ?? `${err.code ?? "error"}: ${err.message}`,
-    );
-  } finally {
-    buttons.forEach((b) => (b.disabled = false));
-  }
-}
-
-document.getElementById("google").onclick = () => signIn("google");
-document.getElementById("apple").onclick  = () => signIn("apple");
-</script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
