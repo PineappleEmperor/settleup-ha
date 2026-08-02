@@ -36,10 +36,18 @@ Accounts created with Google or Apple sign-in have no password, so Home Assistan
 sign in on your behalf. Supply a refresh token instead:
 
 1. Sign in at [settleup.app](https://settleup.app) in a **desktop** browser.
-2. Open DevTools (<kbd>F12</kbd>) → **Application** → **IndexedDB** → `firebaseLocalStorageDb`
-   → `firebaseLocalStorage`.
-3. Open the `firebase:authUser:<apiKey>:[DEFAULT]` record.
-4. Copy the value of `stsTokenManager.refreshToken`.
+2. Open DevTools with <kbd>F12</kbd> and find the stored login — the tab is named
+   differently per browser:
+
+   | Browser | Where to look |
+   |---------|---------------|
+   | Chrome / Edge | **Application** tab → **Storage** → **IndexedDB** |
+   | Firefox | **Storage** tab → **Indexed DB** → `https://settleup.app` |
+   | Safari | **Storage** tab → **Indexed Databases** (enable the Develop menu first) |
+
+3. Open `firebaseLocalStorageDb` → `firebaseLocalStorage`, then select the record whose key
+   is `firebase:authUser:<apiKey>:[DEFAULT]`.
+4. Expand `value` → `stsTokenManager` and copy **`refreshToken`**.
 5. Paste it into the **Google or Apple sign-in** form along with your API key.
 
 Treat that token like a password — it grants access to your account. Signing out of Settle Up
