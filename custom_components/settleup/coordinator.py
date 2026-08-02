@@ -16,6 +16,7 @@ from .api import SettleUpAPI, SettleUpAuthError, SettleUpGroup
 from .const import (
     CONF_API_KEY,
     CONF_EMAIL,
+    CONF_REFRESH_TOKEN,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     OPT_SCAN_INTERVAL,
@@ -34,11 +35,12 @@ class SettleUpCoordinator(DataUpdateCoordinator[list[SettleUpGroup]]):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Initialise with config entry credentials."""
         self.api = SettleUpAPI(
-            api_key  = entry.data[CONF_API_KEY],
-            email    = entry.data[CONF_EMAIL],
-            password = entry.data[CONF_PASSWORD],
-            session  = async_get_clientsession(hass),
-            sandbox  = entry.data.get("sandbox", False),
+            api_key       = entry.data[CONF_API_KEY],
+            session       = async_get_clientsession(hass),
+            email         = entry.data.get(CONF_EMAIL, ""),
+            password      = entry.data.get(CONF_PASSWORD, ""),
+            sandbox       = entry.data.get("sandbox", False),
+            refresh_token = entry.data.get(CONF_REFRESH_TOKEN),
         )
         super().__init__(
             hass,

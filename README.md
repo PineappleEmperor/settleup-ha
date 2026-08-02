@@ -25,7 +25,25 @@ Copy the `custom_components/settleup` directory into your Home Assistant `custom
 
 **Settings → Devices & Services → Add Integration → Settle Up**
 
-Enter your email, password, and Firebase API key.
+Choose how you sign in to Settle Up:
+
+- **Email and password** — enter your email, password, and Firebase API key.
+- **Google or Apple sign-in** — see below.
+
+### Google or Apple accounts
+
+Accounts created with Google or Apple sign-in have no password, so Home Assistant cannot
+sign in on your behalf. Supply a refresh token instead:
+
+1. Sign in at [settleup.app](https://settleup.app) in a **desktop** browser.
+2. Open DevTools (<kbd>F12</kbd>) → **Application** → **IndexedDB** → `firebaseLocalStorageDb`
+   → `firebaseLocalStorage`.
+3. Open the `firebase:authUser:<apiKey>:[DEFAULT]` record.
+4. Copy the value of `stsTokenManager.refreshToken`.
+5. Paste it into the **Google or Apple sign-in** form along with your API key.
+
+Treat that token like a password — it grants access to your account. Signing out of Settle Up
+everywhere revokes it, after which Home Assistant will prompt you to supply a new one.
 
 After setup, open the integration's **Configure** menu to change the polling interval (default 5 minutes, range 1–60 minutes).
 

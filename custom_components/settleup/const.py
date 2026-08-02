@@ -12,8 +12,9 @@ OPT_SCAN_INTERVAL = "scan_interval"
 MIN_SCAN_INTERVAL = 1
 MAX_SCAN_INTERVAL = 60
 
-CONF_EMAIL   = "email"
-CONF_API_KEY = "api_key"
+CONF_EMAIL         = "email"
+CONF_API_KEY       = "api_key"
+CONF_REFRESH_TOKEN = "refresh_token"
 
 FIREBASE_API_KEY_SANDBOX = ""
 FIREBASE_AUTH_URL    = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="
