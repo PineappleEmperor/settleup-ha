@@ -137,6 +137,7 @@ class SettleUpAPI:
         self,
         api_key: str,
         session: aiohttp.ClientSession,
+        *,
         email: str = "",
         password: str = "",
         sandbox: bool = False,
