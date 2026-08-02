@@ -10,21 +10,10 @@
     "error": {
       "cannot_connect": "Failed to connect to Settle Up. Check your internet connection.",
       "invalid_auth": "Invalid email or password.",
+      "invalid_token": "That refresh token was not accepted. It may have expired or been revoked — sign in to Settle Up again and copy a fresh one.",
       "unknown": "An unexpected error occurred."
     },
     "step": {
-      "user": {
-        "title": "Connect your Settle Up account",
-        "description": "Enter the email and password you use to sign in to Settle Up.",
-        "data": {
-          "api_key": "Settle Up API Key",
-          "email": "Email",
-          "password": "Password"
-        },
-        "data_description": {
-          "api_key": "The Settle Up Web API key."
-        }
-      },
       "reauth_confirm": {
         "title": "Re-authenticate Settle Up",
         "description": "Your Settle Up credentials were rejected. Enter them again to reconnect.",
@@ -47,6 +36,50 @@
         },
         "data_description": {
           "api_key": "The Settle Up Web API key."
+        }
+      },
+      "credentials": {
+        "title": "Connect your Settle Up account",
+        "description": "Enter the email and password you use to sign in to Settle Up.",
+        "data": {
+          "api_key": "Settle Up API Key",
+          "email": "Email",
+          "password": "Password"
+        },
+        "data_description": {
+          "api_key": "The Settle Up Web API key."
+        }
+      },
+      "user": {
+        "title": "Connect your Settle Up account",
+        "description": "How do you sign in to Settle Up?",
+        "menu_options": {
+          "credentials": "Email and password",
+          "token": "Google or Apple sign-in"
+        }
+      },
+      "token": {
+        "title": "Connect a Google or Apple account",
+        "description": "Accounts that sign in with Google or Apple have no password, so Home Assistant needs a refresh token instead.",
+        "data": {
+          "api_key": "Settle Up API Key",
+          "refresh_token": "Refresh token"
+        },
+        "data_description": {
+          "api_key": "The Settle Up Web API key.",
+          "refresh_token": "Sign in at settleup.app in a desktop browser, then open DevTools → Application → IndexedDB → firebaseLocalStorageDb, find the firebase:authUser record and copy stsTokenManager.refreshToken."
+        }
+      },
+      "reauth_token": {
+        "title": "Re-authenticate Settle Up",
+        "description": "Your Settle Up refresh token was rejected. Sign in again and supply a new one.",
+        "data": {
+          "api_key": "Settle Up API Key",
+          "refresh_token": "Refresh token"
+        },
+        "data_description": {
+          "api_key": "The Settle Up Web API key.",
+          "refresh_token": "Sign in at settleup.app in a desktop browser, then open DevTools → Application → IndexedDB → firebaseLocalStorageDb, find the firebase:authUser record and copy stsTokenManager.refreshToken."
         }
       }
     }

@@ -136,19 +136,28 @@ class SettleUpAPI:
     def __init__(
         self,
         api_key: str,
-        email: str,
-        password: str,
         session: aiohttp.ClientSession,
+        *,
+        email: str = "",
+        password: str = "",
         sandbox: bool = False,
+        refresh_token: str | None = None,
     ) -> None:
-        """Initialise the API client with user credentials."""
+        """Initialise with either email/password or a refresh token.
+
+        Federated accounts have no password; seeding a refresh token makes ``ensure_token``
+        refresh rather than call ``login``, which would always fail for them.
+        """
+        if not refresh_token and not (email and password):
+            raise ValueError("either refresh_token or email and password are required")
+
         self._api_key      = api_key
         self._email        = email
         self._password     = password
         self._session      = session
         self._db_url: str  = SANDBOX_DB if sandbox else LIVE_DB
         self.id_token      : str | None = None
-        self.refresh_token : str | None = None
+        self.refresh_token : str | None = refresh_token
         self.user_id       : str | None = None
         self._token_expiry : float      = 0
 

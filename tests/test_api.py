@@ -314,3 +314,24 @@ def _group_with_debts(debts: list[SettleUpDebt]) -> SettleUpGroup:
         debts                 = debts,
     )
 
+
+
+async def test_refresh_token_mode_skips_login() -> None:
+    """A seeded refresh token must refresh rather than call login."""
+    session = make_mock_session(post_responses=[MOCK_REFRESH_RESPONSE])
+    api = SettleUpAPI(
+        api_key       = FAKE_API_KEY,
+        session       = session,
+        refresh_token = "seeded_token",
+    )
+
+    await api.ensure_token()
+
+    assert api.id_token == "new_fake_id_token"
+    assert api.user_id  == "fake_user_id"
+
+
+def test_requires_some_credential() -> None:
+    """Constructing with neither credential shape is a programming error."""
+    with pytest.raises(ValueError):
+        SettleUpAPI(api_key=FAKE_API_KEY, session=make_mock_session())
